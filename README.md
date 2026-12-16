@@ -36,9 +36,10 @@ Breaking changes:
   `privateKeyOverridePassword` instead.
 - Lookups: a term with `\` is a full path, the folder that holds the credential followed by its name
   (`Production\Database\prod-db`). A term that names only a folder no longer returns the one credential in it.
-- `fetch_secrets` fails when two different entries it found share a name, the whole-vault fetch included, instead
-  of returning one of them; fetch such entries by `secret_id`. It also fails when a secret it found cannot be read,
-  instead of returning `{"error": ...}` under that secret's name.
+- `fetch_secrets` returns every entry when two different entries it found share a name, the whole-vault fetch
+  included, instead of one of them: such entries are keyed by their id rather than their name, and a warning lists
+  their ids and paths. A `secret_name` that several entries carry still fails; fetch them by `secret_id`. It also
+  fails when a secret it found cannot be read, instead of returning `{"error": ...}` under that secret's name.
 - Errors show the HTTP status and the message DVLS gave, never the raw response body.
 
 Other changes:

@@ -34,12 +34,33 @@ def test_same_entry_listed_twice_is_read_once():
     assert len(session.calls) == 1
 
 
-def test_two_entries_with_one_name_fail():
+def test_entries_that_share_a_name_are_keyed_by_id_with_a_warning():
     session = FakeSession(entry_handler())
-    with pytest.raises(ValueError) as excinfo:
-        get_sensible_value(session, "v", [{"id": "1", "name": "db", "path": "Production"}, {"id": "2", "name": "db", "path": "Staging"}])
-    assert "Several entries are named 'db'" in str(excinfo.value)
-    assert session.calls == []
+    warnings = []
+    result = get_sensible_value(
+        session,
+        "v",
+        [
+            {"id": "1", "name": "db", "path": "Production"},
+            {"id": "2", "name": "db", "path": ""},
+            {"id": "3", "name": "api", "path": "Production"},
+        ],
+        warn=warnings.append,
+    )
+    assert result == {"1": {"password": "pw-1"}, "2": {"password": "pw-2"}, "api": {"password": "pw-3"}}
+    assert warnings == ["2 entries are named 'db', so they are returned by id: 1 (in 'Production'), 2 (in 'root')."]
+
+
+def test_entries_that_share_a_name_are_keyed_by_id_without_a_warn_callback():
+    session = FakeSession(entry_handler())
+    result = get_sensible_value(session, "v", [{"id": "1", "name": "db"}, {"id": "2", "name": "db"}])
+    assert result == {"1": {"password": "pw-1"}, "2": {"password": "pw-2"}}
+
+
+def test_a_unique_name_raises_no_warning():
+    warnings = []
+    get_sensible_value(FakeSession(entry_handler()), "v", [{"id": "1", "name": "a"}, {"id": "1", "name": "a"}], warn=warnings.append)
+    assert warnings == []
 
 
 def test_an_entry_that_cannot_be_read_fails():

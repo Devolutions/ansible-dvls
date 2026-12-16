@@ -107,7 +107,7 @@ EXAMPLES = r"""
 
 RETURN = r"""
 secrets:
-    description: The fetched secrets.
+    description: The fetched secrets, keyed by entry name. Entries that share a name are keyed by their id, and a warning lists them.
     type: dict
     returned: always
 """
@@ -235,15 +235,16 @@ def run_module():
                     entries = get_vault_entry_from_type(session, vault_id, secret_type)
                     listed_entries.extend(entries["data"])
 
-            # Read once over every search, so a name two searches give to different entries is an error.
+            # Read once over every search, so a name two searches give to different entries is keyed by id.
             fetched_secrets.update(
-                get_sensible_value(session, vault_id, listed_entries)
+                get_sensible_value(session, vault_id, listed_entries, warn=module.warn)
             )
         else:
             fetched_secrets = get_sensible_value(
                 session,
                 vault_id,
                 get_vault_entries(session, vault_id),
+                warn=module.warn,
             )
 
         result = fetched_secrets
